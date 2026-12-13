@@ -1,63 +1,94 @@
+/* Keep the print heading out of the interactive tree. */
+.tree-print-brand { display: none; }
+
+@page { size: landscape; margin: 15mm; }
+
 @media print {
-  @page {
-    size: landscape;
-    margin: 12mm;
-  }
-
-  body * {
-    visibility: hidden !important;
-  }
-
-  .tree-shell,
-  .tree-shell * {
-    visibility: visible !important;
-  }
-
-  .tree-shell {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
+  body.family-tree-page {
+    display: block;
     min-height: 0;
+    background: #fff;
+    color: #203b30;
+  }
+
+  .family-tree-page > :not(.app-shell),
+  .family-tree-page .app-shell > :not(main),
+  .family-tree-page main > :not(.tree-shell),
+  .family-tree-page .outline-tree-actions,
+  .family-tree-page .outline-toggle { display: none !important; }
+
+  .family-tree-page .app-shell,
+  .family-tree-page .app-shell > main,
+  .family-tree-page .tree-shell {
+    display: block;
+    position: static;
+    width: auto;
+    min-height: 0;
+    margin: 0;
     overflow: visible;
-    padding: 0;
+  }
+
+  .family-tree-page .tree-shell {
+    padding: 5mm 6mm;
     border: 0;
     box-shadow: none;
     background: #fff;
   }
 
-  .tree-shell .outline-help,
-  .tree-shell [data-print-tree],
-  .tree-shell .outline-toggle {
-    display: none !important;
-  }
-
   .tree-shell .outline-tree-heading {
-    display: flex;
-    flex-direction: row;
-    padding-bottom: 10px;
+    display: block;
+    padding: 4mm 0;
+    border-top: 2pt solid #285741;
+    border-bottom: 1pt solid #c0d1c4;
+    break-after: avoid;
   }
 
-  .tree-shell .outline-tree {
-    width: 100%;
-    max-width: none;
-    margin-top: 12px;
+  .tree-shell .tree-print-brand {
+    display: block;
+    color: #3c6351;
+    font-size: 9pt;
+    font-weight: 700;
   }
 
+  .tree-shell .outline-tree-heading strong {
+    font-size: 22pt;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .tree-shell .outline-tree { width: auto; margin: 5mm 0 0; }
   .tree-shell .outline-row {
-    grid-template-columns: minmax(0, 1fr);
+    display: block;
+    min-height: 0;
     break-inside: avoid;
+  }
+
+  .tree-shell .outline-children { margin-left: 3mm !important; padding-left: 4mm !important; }
+  .tree-shell .outline-children > .outline-item::before { left: -4mm; width: 4mm; top: 6mm; }
+  .tree-shell .outline-item + .outline-item { margin-top: 2mm; }
+  .tree-shell .outline-family-unit {
+    flex-flow: row wrap;
+    align-items: stretch;
+    border-bottom: 1px solid #dce6df;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
   .tree-shell .outline-person,
   .tree-shell .outline-spouse {
-    color: #173a2c;
+    color: #203b30;
     text-decoration: none;
+    overflow-wrap: anywhere;
   }
 
-  .tree-shell .outline-family-unit,
-  .tree-shell .outline-avatar,
-  .tree-shell .outline-parentage em {
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
+  .tree-shell .outline-person { flex: 1 1 55%; padding: 2mm 3mm; }
+  .tree-shell .outline-copy strong { white-space: normal; }
+  .tree-shell .outline-parentage { flex-wrap: wrap; }
+  .tree-shell .outline-spouse-divider { display: none; }
+  .tree-shell .outline-spouse {
+    flex: 1 1 28%;
+    min-width: 0;
+    padding: 2mm 3mm;
+    border-left: 1pt solid #b4caba;
   }
 }
