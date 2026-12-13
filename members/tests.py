@@ -362,6 +362,29 @@ class MemberListFilterTests(TestCase):
         self.assertEqual(response.context["pagination_query"], "gender=male")
         self.assertContains(response, "Showing 1-10 of 22")
 
+    def test_member_directory_export_matches_filters_across_pages(self):
+        self.client.force_login(User.objects.create_user(username="directory-export"))
+        today = timezone.localdate()
+        birth_date = date(today.year - 25, 1, 1)
+        Person.objects.bulk_create([
+            Person(
+                member_id=f"EXPORT-{index}", first_name=f"Export{index:02}", last_name="Member",
+                date_of_birth=birth_date, current_residence="Arusha", status=Status.VERIFIED,
+            )
+            for index in range(11)
+        ])
+        filters = {"age_group": "18_35", "residence": "Arusha", "status": Status.VERIFIED, "page": 2}
+
+        directory = self.client.get(reverse("member-list"), filters)
+        self.assertEqual(directory.context["members"].paginator.count, 11)
+        self.assertEqual(len(directory.context["members"]), 1)
+        response = self.client.get(reverse("member-list-export"), filters)
+        sheet = xlrd.open_workbook(file_contents=b"".join(response.streaming_content)).sheet_by_index(0)
+
+        self.assertEqual(sheet.row_values(0), ["Full name", "Age"])
+        self.assertEqual(sheet.nrows, 12)
+        self.assertEqual(sheet.row_values(1), ["Export00 Member", 25])
+
 
 class PortalAccessTests(TestCase):
     def setUp(self):

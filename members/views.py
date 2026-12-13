@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from config.choices import Status
 from accounts.models import User
@@ -12,8 +13,8 @@ from .forms import ExistingChildForm, MemberRelationshipForm, MemberRelativeForm
 from .models import Person
 from .models import Relationship
 from .services.family_tree import build_family_tree, get_direct_children, get_spouses
-from .services.member_reports import active_member_report_context
-from .services.member_list_export import build_member_list_workbook
+from .services.member_reports import AGE_GROUPS, active_member_report_context
+from .services.member_list_export import build_member_list_workbook, member_list_age
 
 
 LIST_PAGE_SIZE = 10
@@ -37,15 +38,18 @@ def filtered_member_list(request):
     gender = request.GET.get("gender", "").strip()
     living_status = request.GET.get("living_status", "living").strip()
     role = request.GET.get("role", "").strip()
-    members = Person.objects.select_related("account").order_by("last_name", "first_name")
-    if query:
+    status = request.GET.get("status", "").strip()
+    residence = request.GET.get("residence", "").strip()
+    age_group = request.GET.get("age_group", "").strip()
+    members = Person.objects.select_related("account").order_by("last_name", "first_name", "pk")
+    for term in query.split():
         members = members.filter(
-            Q(first_name__icontains=query)
-            | Q(middle_name__icontains=query)
-            | Q(last_name__icontains=query)
-            | Q(member_id__icontains=query)
-            | Q(current_residence__icontains=query)
-            | Q(occupation__icontains=query)
+            Q(first_name__icontains=term)
+            | Q(middle_name__icontains=term)
+            | Q(last_name__icontains=term)
+            | Q(member_id__icontains=term)
+            | Q(current_residence__icontains=term)
+            | Q(occupation__icontains=term)
         )
     if gender in {Person.Gender.MALE, Person.Gender.FEMALE}:
         members = members.filter(gender=gender)
@@ -53,7 +57,25 @@ def filtered_member_list(request):
         members = members.filter(is_living=living_status == "living")
     if role in User.Role.values:
         members = members.filter(account__role=role)
-    return members, query, gender, living_status, role
+    elif role == "unlinked":
+        members = members.filter(account__isnull=True)
+    if status in Status.values:
+        members = members.filter(status=status)
+    if residence:
+        members = members.filter(current_residence=residence)
+    today = timezone.localdate()
+    age_filter = next((matches for value, _, _, matches in AGE_GROUPS if value == age_group), None)
+    if age_filter:
+        members = [member for member in members if age_filter(member_list_age(member, today))]
+    return members, {
+        "query": query,
+        "gender_filter": gender,
+        "living_filter": living_status,
+        "role_filter": role,
+        "status_filter": status,
+        "residence_filter": residence,
+        "age_group_filter": age_group,
+    }, today
 
 
 def member_list(request):
@@ -65,21 +87,33 @@ def member_list(request):
         living=Count("id", filter=Q(is_living=True)),
         deceased=Count("id", filter=Q(is_living=False)),
     )
-    members, query, gender, living_status, role = filtered_member_list(request)
+    members, filters, _ = filtered_member_list(request)
 
     return render(
         request,
         "members/member_list.html",
         {
             "members": Paginator(members, LIST_PAGE_SIZE).get_page(request.GET.get("page")),
-            "query": query,
+            **filters,
             "stats": stats,
-            "gender_filter": gender,
-            "living_filter": living_status,
-            "role_filter": role,
             "roles": User.Role.choices,
+            "statuses": Status.choices,
+            "age_groups": [(value, label) for value, label, _, _ in AGE_GROUPS],
+            "residences": base_members.exclude(current_residence="").order_by("current_residence")
+            .values_list("current_residence", flat=True).distinct(),
             "pagination_query": query_without(request, "page"),
         },
+    )
+
+
+@login_required
+def member_list_export(request):
+    members, _, today = filtered_member_list(request)
+    return FileResponse(
+        build_member_list_workbook(members, name_and_age_only=True, today=today),
+        as_attachment=True,
+        filename="filtered_members.xls",
+        content_type="application/vnd.ms-excel",
     )
 
 

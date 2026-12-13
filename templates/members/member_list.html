@@ -49,8 +49,36 @@
     <label for="role-filter">Account role <small>(Jukumu)</small></label>
     <select id="role-filter" name="role">
       <option value="">All roles</option>
+      <option value="unlinked" {% if role_filter == "unlinked" %}selected{% endif %}>Clan record only</option>
       {% for value, label in roles %}
         <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="age-filter">Age group <small>(Kundi la umri)</small></label>
+    <select id="age-filter" name="age_group">
+      <option value="">All ages</option>
+      {% for value, label in age_groups %}
+        <option value="{{ value }}" {% if age_group_filter == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="status-filter">Verification status <small>(Hali ya uhakiki)</small></label>
+    <select id="status-filter" name="status">
+      <option value="">All verification statuses</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="residence-filter">Residence <small>(Makazi)</small></label>
+    <select id="residence-filter" name="residence">
+      <option value="">All residences</option>
+      {% for residence in residences %}
+        <option value="{{ residence }}" {% if residence_filter == residence %}selected{% endif %}>{{ residence }}</option>
       {% endfor %}
     </select>
   </div>
@@ -61,6 +89,9 @@
 
 <div class="directory-heading member-directory-heading">
   <div><h2>Member Directory</h2><p class="muted">{{ members.paginator.count }} record{{ members.paginator.count|pluralize }} found</p></div>
+  {% if request.user.is_authenticated %}
+    <a class="button" href="{% url 'member-list-export' %}{% if pagination_query %}?{{ pagination_query }}{% endif %}" download><i data-lucide="file-spreadsheet" aria-hidden="true"></i>Export XLS</a>
+  {% endif %}
 </div>
 
 <div class="responsive-table"><table class="member-directory-table">
