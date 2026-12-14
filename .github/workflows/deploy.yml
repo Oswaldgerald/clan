@@ -74,9 +74,22 @@ jobs:
           DOKPLOY_API_TOKEN: ${{ secrets.DOKPLOY_API_TOKEN }}
           DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
         run: |
-          test -n "$DOKPLOY_URL" || { echo "DOKPLOY_URL is not configured"; exit 1; }
-          test -n "$DOKPLOY_API_TOKEN" || { echo "DOKPLOY_API_TOKEN is not configured"; exit 1; }
-          test -n "$DOKPLOY_APPLICATION_ID" || { echo "DOKPLOY_APPLICATION_ID is not configured"; exit 1; }
+          missing=()
+          for name in DOKPLOY_URL DOKPLOY_API_TOKEN DOKPLOY_APPLICATION_ID; do
+            if [[ -z "${!name}" ]]; then
+              missing+=("$name")
+              echo "::error::$name is unavailable to the production deployment job"
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            {
+              echo '### Missing Dokploy deployment secrets'
+              printf -- '- `%s`\n' "${missing[@]}"
+              echo
+              echo 'Add these under Settings → Environments → production → Environment secrets, or as repository Actions secrets.'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
       - name: Trigger Dokploy deployment
         env:
